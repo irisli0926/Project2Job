@@ -9,6 +9,10 @@ Treat `/p2j-upgrade` as an alias for `$p2j-upgrade`.
 
 1. Read `../p2j/references/core-contract.md` and
    `../p2j/references/gates.md`.
+   Open each one with your file-reading tool, at its path
+   relative to this Skill's folder; listing the folder may be blocked. If one
+   cannot be read, name it, say the install is incomplete, and stop without a
+   result. Never answer from memory of these rules.
 2. Resolve shared context. Reuse current gaps and acceptance evidence; remove a
    completed build from consideration and recompute only gaps affected by
    changed evidence. Use the current Project Evidence Profile; do not rerun the

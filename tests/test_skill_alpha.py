@@ -36,6 +36,16 @@ class SkillSuiteTests(unittest.TestCase):
             self.assertNotIn("### D1.", text)
             self.assertNotIn("max_search_queries", text)
 
+    def test_no_skill_answers_without_its_rules(self) -> None:
+        """A live run was refused a folder listing, skipped the rules, and
+        returned a verdict anyway."""
+        for name in SKILLS:
+            text = (ROOT / "skill" / name / "SKILL.md").read_text(encoding="utf-8")
+            prose = " ".join(text.split())
+            with self.subTest(skill=name):
+                self.assertIn("Open each one with your file-reading tool", prose)
+                self.assertIn("stop without a result", prose)
+
     def test_inventory_is_read_only_and_exposes_git_as_a_lead(self) -> None:
         result = subprocess.run(
             [
@@ -188,8 +198,8 @@ class SkillSuiteTests(unittest.TestCase):
             for line in path.read_text(encoding="utf-8").splitlines()
             if line.strip()
         ]
-        self.assertEqual(len(cases), 49)
-        self.assertEqual(len({case["id"] for case in cases}), 49)
+        self.assertEqual(len(cases), 50)
+        self.assertEqual(len({case["id"] for case in cases}), 50)
         no_event = next(case for case in cases if case["id"] == "A11_NO_EVENT")
         self.assertIn("select strongest", no_event["must"])
         self.assertIn("dead end", no_event["must_not"])

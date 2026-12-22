@@ -1,0 +1,4 @@
+interface:
+  display_name: "Project2Job Brief"
+  short_description: "Judge project strength, JD fit, and interview value."
+  default_prompt: "Use $p2j-brief to judge this project against my target JD, score the demonstrated work, and recommend one next Skill."

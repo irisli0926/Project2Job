@@ -732,3 +732,33 @@ Consequences:
   number, next to a real but unrelated quote, passes the gate.
 - Host seeds are trusted as host analysis and are not quote-checked at entry.
 - No claim about user value or advantage over the strong prompt changes.
+
+## D-034: Ship one generated plugin for Claude Code and Codex
+
+Date: 2026-12-22
+
+Decision:
+
+- Distribute the seven Skills as one plugin in `plugins/project2job/`, with a
+  portable manifest, a Claude Code manifest, and one marketplace file per host.
+- Generate that folder from `skill/`, `schemas/`, and `src/`, and commit it,
+  because both hosts install by copying one folder. A test and `make
+  plugin-check` fail when it drifts.
+- Replace the runtime `jsonschema` dependency with a standard-library checker
+  that refuses unknown keywords. `jsonschema` stays a development dependency and
+  tests hold both to the same verdicts.
+- Support Python 3.9, the version that ships with macOS.
+- Leave the Day 2 JD intake prototype out of the package. No Skill calls it.
+- Add no MCP server and no standalone UI.
+
+Reason:
+
+Installing needed a repository checkout, Python 3.11, and an unlisted package.
+Copying only the Skill folders left validation and the Agent runtime broken. The
+target user is a job seeker, not a Python developer.
+
+Consequences:
+
+- The seven Skills keep their names. Merging them into one entry would change
+  routing, so it waits until the behavior cases run against a live model.
+- Generated files appear in diffs; `.gitattributes` marks them as generated.

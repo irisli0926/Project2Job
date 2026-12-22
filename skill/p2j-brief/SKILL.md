@@ -10,6 +10,10 @@ host-native `$p2j-brief`.
 
 1. Read `../p2j/references/core-contract.md` and
    `../p2j/references/gates.md`.
+   Open each one with your file-reading tool, at its path
+   relative to this Skill's folder; listing the folder may be blocked. If one
+   cannot be read, name it, say the install is incomplete, and stop without a
+   result. Never answer from memory of these rules.
 2. Resolve shared context as required by the core contract. Reuse the Project
    Evidence Profile, ownership boundaries, evidence, a fresh Company
    Intelligence Profile for the exact normalized company and track, and the JD
@@ -18,7 +22,7 @@ host-native `$p2j-brief`.
    writing the Brief. Do not claim company or culture adaptation without that
    context. Do not ask for confirmed Intake/Application Pack information again.
 3. For a new project, run the validated bundled inventory without opening its source:
-   `python ../p2j/scripts/inventory.py <project> --summary --git-limit 10`.
+   `python3 ../p2j/scripts/inventory.py <project> --summary --git-limit 10`.
    For a changed project, start with added/changed artifacts and preserved facts.
    For an unchanged project, do not rerun inventory or reopen sources unless a
    named gap requires it. Inspect at most eight line-targeted project sections across

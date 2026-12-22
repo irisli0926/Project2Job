@@ -82,6 +82,18 @@ Evidence integrity (D-033):
 - change detection over every Project file type, and inventory that works under
   any parent folder name
 
+Installable plugin (D-034):
+
+- one plugin for Claude Code and Codex with a marketplace file for each, built
+  from source and checked for drift
+- no runtime dependency, and support for Python 3.9 or later
+- installed with Claude Code 2.1.353 and Codex 0.166.0 in isolated configuration
+  folders; not yet installed from the public repository
+- three live Claude Code runs on the synthetic sample: the first skipped the
+  shared rules after a refused folder listing, which every Skill now forbids; the
+  next two read the rules and stayed inside the evidence. This is a smoke test,
+  not an evaluation, and no live Codex run was made
+
 Host-native Skill Alpha:
 
 - `$p2j` low-friction router
@@ -171,7 +183,7 @@ deterministic cost model, not measurements.
 - documentation consistency checks in `tests/test_document_consistency.py`
 - sample project inventory is deterministic
 - seven Skill packages pass structural validation and install validation
-- forty-nine Skill behavior case definitions cover routing, Brief UX, shared context, Gates,
+- fifty Skill behavior case definitions cover routing, Brief UX, shared context, Gates,
   Answer Lab, research,
   N/A, source caps, ownership, conflict, injection, no-event recovery, and One
   Next Build, plus career-asset packaging and visibly labeled mock practice
@@ -226,7 +238,10 @@ deterministic cost model, not measurements.
 - seventeen claim-support tests, six project-scan tests, and eleven added
   integrated Agent tests cover the five failures reproduced by the 2026-12-22
   audit
-- the full suite is 346 tests
+- six schema-checker tests hold the built-in validator to `jsonschema` on every
+  single-step corruption of four real outputs, and ten plugin tests run a copy of
+  the plugin outside the repository
+- the full suite is 363 tests
 
 See `docs/build_journal/DAY_1.md` for Agent-loop traceability,
 `docs/build_journal/DAY_2.md` for intake traceability,

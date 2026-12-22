@@ -2,17 +2,33 @@ name: Project2Job validation
 
 on:
   pull_request:
+  push:
+    branches: [main]
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest supported version, with nothing installed, like a user.
+          # Newer runner images no longer provide Python 3.9.
+          - os: ubuntu-24.04
+            python-version: "3.9"
+            packages: ""
+          - os: ubuntu-latest
+            python-version: "3.12"
+            packages: "'jsonschema>=4' 'PyYAML>=6'"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - run: python -m pip install "jsonschema>=4" "PyYAML>=6"
-      - run: make validate
-      - run: make test
-      - run: make inventory
+          python-version: ${{ matrix.python-version }}
+      - if: matrix.packages != ''
+        run: python -m pip install ${{ matrix.packages }}
+      - run: make validate PYTHON=python
+      - run: make test PYTHON=python
+      - run: make inventory PYTHON=python
+      - run: make plugin-check PYTHON=python
       - run: git diff --check

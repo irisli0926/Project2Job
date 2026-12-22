@@ -20,13 +20,6 @@ sys.path.insert(0, str(SCRIPTS))
 
 from claim_support import check_claims, unsupported_numbers  # noqa: E402
 
-try:
-    import jsonschema  # noqa: F401
-
-    HAS_JSONSCHEMA = True
-except ImportError:
-    HAS_JSONSCHEMA = False
-
 FIXTURE = ROOT / "lab" / "fixtures" / "fixture_project_with_code_no_users.md"
 RECORDED = ROOT / "lab" / "day5" / "outputs" / "skill" / "S05.json"
 QUOTE = "The repository contains an Agent loop, tool registry, and structured output tests."
@@ -212,7 +205,6 @@ class CommandTests(unittest.TestCase):
         invented["text"] = "Reached 50,000 users."
         self.assertEqual(self.run_script("claim_support.py", invented, *source)[0], 1)
 
-    @unittest.skipUnless(HAS_JSONSCHEMA, "jsonschema is optional")
     def test_the_export_gate_rejects_an_invented_metric(self) -> None:
         arguments = (
             "--schema",
@@ -230,7 +222,6 @@ class CommandTests(unittest.TestCase):
         self.assertTrue(report["source_resolution"]["all_resolve"])
         self.assertFalse(report["claim_support"]["all_supported"])
 
-    @unittest.skipUnless(HAS_JSONSCHEMA, "jsonschema is optional")
     def test_a_shape_check_without_sources_is_not_export_ready(self) -> None:
         code, report = self.run_script(
             "validate_output.py", quoted_pack(), "--schema", "application_pack"

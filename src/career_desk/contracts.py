@@ -2,7 +2,12 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 from enum import Enum
-from typing import NotRequired, Protocol, TypedDict
+from typing import TYPE_CHECKING, Protocol, TypedDict
+
+if TYPE_CHECKING:
+    # Added in Python 3.11. The annotations below are never evaluated, so the
+    # runtime also works on the Python 3.9 that ships with macOS.
+    from typing import NotRequired
 
 
 class EvidenceStatus(str, Enum):

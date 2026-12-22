@@ -32,6 +32,16 @@ CANONICAL_FILES = (
     "schemas/role_profile.schema.json",
     "lab/evals/shared_foundation_cases.v0.1.0.jsonl",
 )
+# The JD intake prototype is not here: no Skill calls it, and it needs
+# repository files that an installed suite does not have.
+RUNTIME_MODULES = (
+    "__init__.py",
+    "capabilities.py",
+    "contracts.py",
+    "orchestrator.py",
+    "runtime.py",
+    "tools.py",
+)
 
 
 def repository_root() -> Path:
@@ -69,11 +79,10 @@ def install_suite(destination: Path, replace: bool = False) -> list[Path]:
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
 
-    shutil.copytree(
-        repo / "src" / "career_desk",
-        destination / "p2j" / "scripts" / "career_desk",
-        ignore=shutil.ignore_patterns("__pycache__", "*.py[co]"),
-    )
+    runtime = destination / "p2j" / "scripts" / "career_desk"
+    runtime.mkdir()
+    for name in RUNTIME_MODULES:
+        shutil.copy2(repo / "src" / "career_desk" / name, runtime / name)
 
     errors = validate(destination, require_canonical=True)
     if errors:
