@@ -87,11 +87,12 @@ Installable plugin (D-034):
 - one plugin for Claude Code and Codex with a marketplace file for each, built
   from source and checked for drift
 - no runtime dependency, and support for Python 3.9 or later
-- installed with Claude Code 2.1.353 and Codex 0.166.0 in isolated configuration
-  folders; not yet installed from the public repository
-- three live Claude Code runs on the synthetic sample: the first skipped the
+- installed from the public repository with Claude Code 2.1.353 and Codex 0.166.0
+  in isolated configuration folders, where the bundled scripts ran on macOS's
+  Python 3.9
+- four live Claude Code runs on the synthetic sample: the first skipped the
   shared rules after a refused folder listing, which every Skill now forbids; the
-  next two read the rules and stayed inside the evidence. This is a smoke test,
+  next three read the rules first. This is a smoke test,
   not an evaluation, and no live Codex run was made
 
 Host-native Skill Alpha:
