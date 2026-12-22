@@ -1,0 +1,21 @@
+{
+  "name": "project2job",
+  "version": "0.1.0",
+  "description": "Turn one real AI project and one target job description into claims, resume bullets, and interview answers you can defend with evidence.",
+  "author": {
+    "name": "Iris",
+    "url": "https://irisli.dev"
+  },
+  "homepage": "https://irisli.dev/work/project2job/",
+  "repository": "https://github.com/irisli0926/Project2Job",
+  "license": "MIT",
+  "keywords": [
+    "ai-product-management",
+    "career",
+    "evidence",
+    "interview-preparation",
+    "portfolio",
+    "resume"
+  ],
+  "displayName": "Project2Job"
+}

@@ -1,0 +1,16 @@
+{
+  "name": "project2job",
+  "owner": {
+    "name": "Iris",
+    "url": "https://irisli.dev"
+  },
+  "description": "Project2Job: evidence-backed interview preparation for AI PM candidates.",
+  "plugins": [
+    {
+      "name": "project2job",
+      "source": "./plugins/project2job",
+      "description": "Turn one real AI project and one target job description into claims, resume bullets, and interview answers you can defend with evidence.",
+      "category": "productivity"
+    }
+  ]
+}

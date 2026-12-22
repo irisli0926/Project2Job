@@ -8,7 +8,7 @@ infrastructure, not a Skill or the future Agent.
 Run:
 
 ```text
-python ../p2j/scripts/context_registry.py resolve \
+python3 ../p2j/scripts/context_registry.py resolve \
   --project <project> --jd-file <jd> --company <company> --track <track>
 ```
 
@@ -58,7 +58,7 @@ history.
 After producing a useful result, prepare a small JSON analysis record and run:
 
 ```text
-python ../p2j/scripts/context_registry.py save-run \
+python3 ../p2j/scripts/context_registry.py save-run \
   --project <project> --jd-file <jd> --skill <skill> \
   --analysis <analysis.json>
 ```

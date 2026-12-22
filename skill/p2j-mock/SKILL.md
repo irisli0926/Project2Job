@@ -10,6 +10,10 @@ Treat `/p2j-mock` as an alias for `$p2j-mock`.
 1. Read `../p2j/references/core-contract.md`,
    `../p2j/references/interview-engine.md`, and
    `../p2j/references/frameworks.md`.
+   Open each one with your file-reading tool, at its path
+   relative to this Skill's folder; listing the folder may be blocked. If one
+   cannot be read, name it, say the install is incomplete, and stop without a
+   result. Never answer from memory of these rules.
 2. Resolve shared context. Reuse the latest compatible answer, corrections, and
    Private Defense; discard any answer dependency invalidated by changed
    evidence.

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "project2job",
+  "version": "0.1.0",
+  "description": "Turn one real AI project and one target job description into claims, resume bullets, and interview answers you can defend with evidence.",
+  "author": {
+    "name": "Iris",
+    "url": "https://irisli.dev"
+  },
+  "homepage": "https://irisli.dev/work/project2job/",
+  "repository": "https://github.com/irisli0926/Project2Job",
+  "license": "MIT",
+  "keywords": [
+    "ai-product-management",
+    "career",
+    "evidence",
+    "interview-preparation",
+    "portfolio",
+    "resume"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Project2Job",
+        "shortDescription": "Interview claims your project can back up.",
+        "longDescription": "Turn one real AI project and one target job description into claims, resume bullets, and interview answers you can defend with evidence.",
+        "developerName": "Iris",
+        "category": "Productivity",
+        "websiteURL": "https://irisli.dev/work/project2job/",
+        "defaultPrompt": [
+          "Use Project2Job to judge my project against this job description."
+        ]
+      }
+    }
+  }
+}

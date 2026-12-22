@@ -8,6 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from claim_support import check_claims  # noqa: E402
+from schema_check import SchemaSet  # noqa: E402
 from source_resolution import (  # noqa: E402
     parse_source_arguments,
     resolve_refs,
@@ -34,31 +35,8 @@ def schema_root() -> Path:
 
 
 def validate(instance: object, schema_name: str) -> list[str]:
-    try:
-        from jsonschema import Draft202012Validator
-        from referencing import Registry, Resource
-    except ImportError as exc:
-        raise RuntimeError(
-            "Full output validation requires jsonschema>=4; "
-            "install the repository's dev extra or jsonschema directly."
-        ) from exc
-
-    root = schema_root()
-    resources = []
-    for path in sorted(root.glob("*.schema.json")):
-        schema = json.loads(path.read_text(encoding="utf-8"))
-        if "$id" in schema:
-            resources.append(Resource.from_contents(schema))
-    registry = Registry().with_resources(
-        [(resource.id(), resource) for resource in resources]
-    )
-    schema = json.loads((root / SCHEMAS[schema_name]).read_text(encoding="utf-8"))
-    validator = Draft202012Validator(schema, registry=registry)
-    return [
-        f"{'/'.join(str(part) for part in error.absolute_path) or '<root>'}: "
-        f"{error.message}"
-        for error in sorted(validator.iter_errors(instance), key=str)
-    ]
+    schemas = SchemaSet.from_directory(schema_root())
+    return schemas.errors(SCHEMAS[schema_name][: -len(".schema.json")], instance)
 
 
 def main() -> None:

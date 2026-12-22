@@ -1,0 +1,20 @@
+{
+  "name": "project2job",
+  "interface": {
+    "displayName": "Project2Job"
+  },
+  "plugins": [
+    {
+      "name": "project2job",
+      "source": {
+        "source": "local",
+        "path": "./plugins/project2job"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 name = "career-desk"
 version = "0.1.0"
 description = "Role-backwards project evidence system for early-career AI PM candidates"
-requires-python = ">=3.11"
+requires-python = ">=3.9"
 
 [project.optional-dependencies]
 agent = [

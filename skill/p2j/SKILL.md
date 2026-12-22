@@ -70,7 +70,10 @@ a conversational alias; `$p2j` is the host-native explicit invocation.
 ## Shared contract
 
 Read `references/core-contract.md` for every route. Load only the profile and
-specialist references required by the selected route. Prefer installed
+specialist references required by the selected route. Open each one with your
+file-reading tool, at its path relative to this Skill's folder; listing the
+folder may be blocked. If one cannot be read, name it, say the install is
+incomplete, and stop without a result. Never answer from memory of these rules. Prefer installed
 `references/canonical/`; inside the source repository, fall back to the
 canonical paths listed in `references/core-contract.md`.
 

@@ -1,7 +1,7 @@
 PYTHON ?= python3
 SKILL_DEST ?=
 
-.PHONY: validate test inventory agent-demo skill-package skill-install
+.PHONY: validate test inventory agent-demo plugin plugin-check plugin-package skill-package skill-install
 
 validate:
 	$(PYTHON) scripts/validate_repo.py
@@ -21,6 +21,15 @@ agent-demo:
 		$(PYTHON) apps/web/render_report.py "$$fixture" \
 			--output "dist/agent-report/$$name.html"; \
 	done
+
+plugin:
+	$(PYTHON) scripts/build_plugin.py
+
+plugin-check:
+	$(PYTHON) scripts/build_plugin.py --check
+
+plugin-package:
+	$(PYTHON) scripts/build_plugin.py --archive dist/project2job-plugin.zip
 
 skill-package:
 	$(PYTHON) skill/p2j/scripts/install_suite.py --archive dist/project2job-skill-suite-alpha.zip

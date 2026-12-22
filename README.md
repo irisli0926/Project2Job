@@ -47,30 +47,56 @@ permission to fabricate claims or take external action.
 Both products share evidence rules, schemas, source boundaries, evaluation
 cases, and safety requirements. They do not require the same runtime.
 
-## Install and invoke the Skill Alpha
+## Install
 
-Python 3.11 or later is required. Install the seven Skills from a source
-checkout:
+The bundled scripts need Python 3.9 or later and install nothing.
+
+Claude Code:
 
 ```bash
-python3 skill/p2j/scripts/install_suite.py --dest ~/.codex/skills
-python3 skill/p2j/scripts/install_suite.py --dest ~/.claude/skills
+claude plugin marketplace add irisli0926/Project2Job
 ```
 
-Add `--replace` only when intentionally updating an existing Project2Job
-installation. Build the portable archive with `make skill-package`.
-Canonical JSON outputs can be checked with
-`python3 ~/.codex/skills/p2j/scripts/validate_output.py --schema
-application_pack <output.json>`; full instance validation uses the repository's
-optional `jsonschema>=4` dev dependency. Add `--source <file>` for every cited
-file to check exports: each claim then needs a verbatim quote, and its numbers
-must appear in that quote. This does not judge meaning, so read each claim
-against its quote. `claim_support.py` checks a single asset without `jsonschema`.
+```bash
+claude plugin install project2job@project2job
+```
 
-In Codex, invoke `$p2j` or a specialist such as `$p2j-brief`; `/p2j` is a
-conversational alias, not a custom Codex slash-command runtime. In Claude Code,
-invoke `/p2j` or `/p2j-brief` after the host has reloaded its Skills. Start with
-one JD and, for project analysis, one local project folder.
+Codex:
+
+```bash
+codex plugin marketplace add irisli0926/Project2Job
+```
+
+```bash
+codex plugin add project2job@project2job
+```
+
+Start a new session, open your project folder, and ask: "Use Project2Job to judge
+this project against this job description", followed by the JD. In Claude Code you
+can also call one Skill directly, such as `/project2job:p2j-brief`.
+
+If you copied the Skills into `~/.claude/skills` or `~/.codex/skills` before,
+remove those `p2j*` folders so that the old copies do not answer instead.
+
+Other hosts that read the Agent Skills format can use the seven folders in
+`plugins/project2job/skills/`. Keep them side by side, because the specialists
+share files in `p2j`. Only Claude Code and Codex installs have been tested.
+
+### Check an output
+
+```bash
+python3 plugins/project2job/skills/p2j/scripts/claim_support.py claims.json --source README.md
+```
+
+Each claim needs a verbatim quote from the source, and its numbers must appear in
+that quote. This does not judge meaning, so read each claim against its quote.
+`validate_output.py` applies the same check to a full pack and validates its
+schema.
+
+### Build from source
+
+`plugins/project2job/` is generated. Edit `skill/`, `schemas/`, or `src/`, then
+run `make plugin`. `make plugin-package` writes a zip for manual upload.
 
 The suite depends on the host for local file reads, Git history, public search
 and fetch, optional browser rendering, and local storage. The Context Registry
@@ -203,12 +229,15 @@ Read:
 
 ## Validation
 
-Python 3.11 or later is required. No third-party dependency is needed.
+Python 3.9 or later is required. No third-party dependency is needed. Installing
+`jsonschema>=4` also runs the tests that compare the built-in schema checker with
+the reference implementation.
 
 ```bash
 make validate
 make test
 make inventory
+make plugin-check
 git diff --check
 ```
 

@@ -1,5 +1,10 @@
 # Shared Project2Job Alpha Contract
 
+Resolve every `../p2j/`, `references/`, and `scripts/` path against the folder of
+the Skill that names it, not the user's working directory. Bundled scripts need
+Python 3.9 or later and no packages. Run them with `python3`, or `python` when
+that is the only name available.
+
 This is the shared runtime contract for all seven Skills. Do not restate these
 rules in specialist references.
 
