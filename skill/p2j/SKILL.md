@@ -57,8 +57,9 @@ a conversational alias; `$p2j` is the host-native explicit invocation.
    value. Never ask the user to choose among story options.
 5. For a canonical run, load the installed `intake_result.schema.json` or
    `application_pack.schema.json`, preserve its exact evidence/source fields,
-   and run `scripts/validate_output.py` when emitting JSON. A schema error is a
-   failed output, never a successful preview.
+   and run `scripts/validate_output.py` with `--source` for every cited file
+   when emitting JSON. A schema error or `export_ready: false` is a failed
+   output, never a successful preview.
 6. Ask zero questions when a bounded preview is safe. Ask at most one question
    before first value only when target, project selection, or ownership changes
    the route or factual truth.

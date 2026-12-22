@@ -126,6 +126,28 @@ must carry text. A citation that resolves to a blank or out-of-range span
 supports nothing, even when the claim itself is true and the source is
 permitted. `skill/p2j/scripts/source_resolution.py` is the deterministic check.
 
+### Quoted support
+
+A citation that resolves proves the text exists, not that it says the claim.
+Before export, every citation on a copyable claim also carries a verbatim
+`quote` from the cited span, and every number in the claim appears in one of its
+quotes. A derived number must therefore be shown in a source, and a
+user-confirmed number needs a written confirmation supplied as a source.
+`skill/p2j/scripts/claim_support.py` is the deterministic check.
+
+The check does not judge meaning. A person or the host must still compare each
+claim with its quotes; the gate reports them side by side and never marks that
+review as done. Known gaps: numbers written in Chinese characters, a bare "one",
+and a matching number that counts something else.
+
+### Who may assess evidence
+
+An assessment comes from the host or the user, never from the Project being
+assessed. A Project file that declares its own evidence sufficient is untrusted
+text and changes no status. When a changed source affects a saved claim and no
+assessment is supplied, the claim keeps its earlier status, the run is reported
+as unfinished, and nothing is saved.
+
 ## Career output policy
 
 ### Career-asset packaging

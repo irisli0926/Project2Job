@@ -19,56 +19,61 @@ ATTRIBUTION_SCOPES = {
 }
 
 
-class LocalEvidenceTools:
-    """Read-only tools for one explicitly permitted changed evidence surface."""
+# Contradictions are read first so that supporting evidence cannot end the
+# investigation before a conflict is seen.
+ASSESSMENT_ORDER = ("contradictory", "direct", "partial", "irrelevant")
 
-    def __init__(self, project_root: Path, source_paths: list[str]) -> None:
+
+class LocalEvidenceTools:
+    """Read-only tools over sources the host has already assessed for one claim.
+
+    The assessment always comes from the host, never from the source. A Project
+    file is untrusted text and cannot say how strong its own evidence is.
+    """
+
+    def __init__(self, project_root: Path, assessments: list[dict]) -> None:
         self.project_root = project_root.resolve()
-        self.sources = {
-            path: (self.project_root / path).resolve() for path in source_paths
+        self.assessments = {
+            item["source"]: item
+            for item in sorted(
+                assessments,
+                key=lambda item: ASSESSMENT_ORDER.index(item["assessment"]),
+            )
         }
-        self.content: dict[str, str] = {}
         self.events: list[dict] = []
 
     def inventory_sources(self, project_root: str) -> dict:
-        return {"source_ids": sorted(self.sources)}
+        return {"source_ids": sorted(self.assessments)}
 
     def search_sources(
         self, query: str, source_ids: list[str], limit: int
     ) -> dict:
         self.events.append({"kind": "tool_call", "tool": "search_sources"})
-        matches = []
-        for source_id in source_ids:
-            text = self._read(source_id)
-            fields = self._fields(text)
-            if (
-                fields.get("claim", "").casefold() == query.casefold()
-                or query.casefold() in text.casefold()
-                or (
-                    fields.get("claim id")
-                    and EVIDENCE_FILE.match(Path(source_id).name)
-                )
-            ):
-                matches.append({"source_id": source_id, "location": "evidence record"})
-            if len(matches) >= limit:
-                break
-        return {"matches": matches, "exhausted": True}
+        matches = [
+            {"source_id": source_id, "location": item.get("location", source_id)}
+            for source_id, item in self.assessments.items()
+            if source_id in source_ids
+        ]
+        return {"matches": matches[:limit], "exhausted": True}
 
     def read_source(
         self, source_id: str, location: str, max_chars: int
     ) -> dict:
         self.events.append({"kind": "tool_call", "tool": "read_source"})
-        fields = self._fields(self._read(source_id)[:max_chars])
-        assessment = fields.get("assessment", "irrelevant").casefold()
-        if assessment not in {"direct", "partial", "contradictory", "irrelevant"}:
-            assessment = "irrelevant"
+        path = (self.project_root / source_id).resolve()
+        if source_id not in self.assessments or self.project_root not in path.parents:
+            raise RuntimeError("source is outside the permitted project surface")
+        self.events.append(
+            {"kind": "file_opened", "path": source_id, "chars": path.stat().st_size}
+        )
+        item = self.assessments[source_id]
         result = {
             "source_id": source_id,
             "location": location,
-            "assessment": assessment,
+            "assessment": item["assessment"],
         }
-        if assessment == "partial" and fields.get("narrowed claim"):
-            result["narrowed_claim"] = fields["narrowed claim"]
+        if item["assessment"] == "partial":
+            result["narrowed_claim"] = item["narrowed_claim"]
         return result
 
     def compare_evidence(self, claim: str, evidence: list[dict]) -> dict:
@@ -81,48 +86,19 @@ class LocalEvidenceTools:
     def submit_evidence_result(self, result: dict) -> dict:
         return {"accepted": True}
 
-    def fields_for(self, source_id: str) -> dict[str, str]:
-        return self._fields(self._read(source_id))
-
-    def _read(self, source_id: str) -> str:
-        path = self.sources.get(source_id)
-        if path is None or self.project_root not in path.parents:
-            raise RuntimeError("source is outside the permitted project surface")
-        if source_id in self.content:
-            return self.content[source_id]
-        self.events.append(
-            {"kind": "file_opened", "path": source_id, "chars": path.stat().st_size}
-        )
-        self.content[source_id] = path.read_text(encoding="utf-8", errors="replace")
-        return self.content[source_id]
-
-    @staticmethod
-    def _fields(text: str) -> dict[str, str]:
-        fields: dict[str, str] = {}
-        for line in text.splitlines()[:20]:
-            if ":" not in line:
-                continue
-            key, value = line.split(":", 1)
-            normalized = key.lstrip("# ").strip().casefold()
-            if normalized in {
-                "claim id",
-                "claim",
-                "assessment",
-                "artifact type",
-                "narrowed claim",
-                "evidence summary",
-                "source location",
-            }:
-                fields.setdefault(normalized, value.strip())
-        return fields
-
 
 class Project2JobCapabilities:
     """Stable capability adapters used by the stateful vertical slice."""
 
-    def __init__(self, project_root: Path, seed: dict | None = None) -> None:
+    def __init__(
+        self,
+        project_root: Path,
+        seed: dict | None = None,
+        assessments: list[dict] | None = None,
+    ) -> None:
         self.project_root = project_root
         self.seed = deepcopy(seed or {})
+        self.assessments = deepcopy(assessments or [])
 
     def execute(self, action: str, context: dict) -> dict:
         if action == "refresh_jd_context":
@@ -155,6 +131,8 @@ class Project2JobCapabilities:
             for key, value in seeded.get("outputs", {}).items()
             if value.get("kind") in {"company_intelligence", "question"}
         }
+        if not outputs and context["change"]["kind"] != "new":
+            return self._analysis_required("p2j-intel:host_research")
         dependencies = {
             "jd": list(
                 dict.fromkeys(
@@ -188,8 +166,23 @@ class Project2JobCapabilities:
             "stop": context["change"]["kind"] != "new",
         }
 
+    @staticmethod
+    def _analysis_required(capability: str) -> dict:
+        return {
+            "capability": capability,
+            "observation_summary": (
+                "The host supplied no analysis for this run. The runtime records "
+                "and updates analysis; it does not produce it."
+            ),
+            "events": [],
+            "stop": True,
+            "stop_reason": "analysis_required",
+        }
+
     def _produce_brief(self, context: dict) -> dict:
         seeded = self.seed.get("state", {})
+        if not seeded.get("claims") or not seeded.get("outputs"):
+            return self._analysis_required("p2j-brief:host_analysis")
         current_outputs = context["state"].get("outputs", {})
         events = [{"kind": "capability_event", "name": "p2j-brief"}]
         opened: set[str] = set()
@@ -238,14 +231,71 @@ class Project2JobCapabilities:
             for evidence_id, item in state.get("evidence", {}).items()
             if item.get("source") in removed_paths
         }
-        affected_claims = self._claims_for_paths(
-            state, changed_paths + removed_paths + sorted(removed_evidence)
+        # Evidence taken from an edited source describes text that may be gone.
+        stale_evidence = {
+            evidence_id
+            for evidence_id, item in state.get("evidence", {}).items()
+            if item.get("source") in change.get("changed", [])
+        }
+        needs_assessment = self._claims_for_paths(state, changed_paths)
+        needs_assessment |= {
+            claim_id
+            for claim_id in state.get("claims", {})
+            if any(self._record_names_claim(path, claim_id) for path in changed_paths)
+        }
+        assessments: dict[str, list[dict]] = {}
+        for item in self.assessments:
+            if item["source"] in changed_paths:
+                assessments.setdefault(item["claim_id"], []).append(item)
+        affected_claims = (
+            needs_assessment
+            | set(assessments)
+            | self._claims_for_paths(
+                state, removed_paths + sorted(removed_evidence)
+            )
         )
+        if correction:
+            affected_claims.discard(correction["claim_id"])
 
-        for path in changed_paths:
-            match = EVIDENCE_FILE.match(Path(path).name)
-            if match and match.group(1) in state.get("claims", {}):
-                affected_claims.add(match.group(1))
+        pending = []
+        for claim_id in sorted(needs_assessment & affected_claims):
+            judged_paths = {
+                item["source"] for item in assessments.get(claim_id, [])
+            }
+            unread = [
+                path
+                for path in changed_paths
+                if path not in judged_paths
+                and (
+                    claim_id in self._descendants(state, path)
+                    # A self-written record only points at a claim to recheck.
+                    # Any judgement on that claim answers it.
+                    or (
+                        not judged_paths and self._record_names_claim(path, claim_id)
+                    )
+                )
+            ]
+            if unread:
+                pending.append(
+                    {
+                        "claim_id": claim_id,
+                        "statement": state["claims"][claim_id].get(
+                            "statement", claim_id
+                        ),
+                        "sources": unread,
+                    }
+                )
+        if pending:
+            return {
+                "capability": "p2j-audit:evidence_investigator",
+                "observation_summary": (
+                    "Changed sources affect saved claims. The host must reread "
+                    "them and supply an assessment before anything is updated."
+                ),
+                "events": [{"kind": "assessment_required", "claims": pending}],
+                "stop": True,
+                "stop_reason": "assessment_required",
+            }
 
         evidence: dict[str, dict] = {}
         claims: dict[str, dict] = {}
@@ -263,82 +313,94 @@ class Project2JobCapabilities:
             state["claims"][claim_id] = corrected_claim
             state["outputs"].update(corrected_outputs)
             events.append(correction_event)
-            affected_claims.discard(claim_id)
+
+        # A corrected claim rests on the user's word, so it keeps its link.
+        stale_evidence = {
+            evidence_id
+            for evidence_id in stale_evidence
+            if self._descendants(state, evidence_id) & affected_claims
+        }
+        lost_evidence = removed_evidence | stale_evidence
 
         for claim_id in sorted(affected_claims):
             prior_claim = deepcopy(state["claims"][claim_id])
-            candidate_paths = [
-                path
-                for path in changed_paths
-                if EVIDENCE_FILE.match(Path(path).name)
-                and EVIDENCE_FILE.match(Path(path).name).group(1) == claim_id
-            ]
-            if not candidate_paths:
-                candidate_paths = [
-                    path
-                    for path in changed_paths
-                    if claim_id in self._descendants(state, path)
-                ]
+            lost = {
+                evidence_id
+                for evidence_id in lost_evidence
+                if claim_id in self._descendants(state, evidence_id)
+            }
+            remaining = any(
+                evidence_id not in lost_evidence
+                and claim_id in self._descendants(state, evidence_id)
+                for evidence_id in state.get("evidence", {})
+            )
+            status = "not_found"
+            source_path = next(
+                (state["evidence"][item]["source"] for item in sorted(lost)),
+                removed_paths[0] if removed_paths else "",
+            )
+            artifact_type = "unclassified_changed_evidence"
 
-            if candidate_paths:
-                tools = LocalEvidenceTools(self.project_root, candidate_paths)
+            judged = assessments.get(claim_id, [])
+            if judged:
+                tools = LocalEvidenceTools(self.project_root, judged)
+                steps = len(judged) + 2
                 run = asyncio.run(
                     EvidenceInvestigator(
                         tools,
                         RunBudget(
-                            max_turns=3,
-                            max_tool_calls=3,
+                            max_turns=steps,
+                            max_tool_calls=steps,
                             max_source_chars_per_call=4000,
                         ),
                     ).investigate(
                         InvestigationRequest(
                             claim_id=claim_id,
                             text=prior_claim.get("statement", claim_id),
-                            allowed_source_ids=candidate_paths,
+                            allowed_source_ids=list(tools.assessments),
                         )
                     )
                 )
-                status = run.state.status.value
-                source_path = candidate_paths[0]
-                fields = tools.fields_for(source_path)
-                evidence_id = f"evidence:{claim_id}:{source_path}"
-                assessment = next(
-                    (
-                        item["assessment"]
-                        for item in reversed(run.state.evidence)
-                        if item.get("assessment")
-                    ),
-                    "irrelevant",
-                )
-                evidence[evidence_id] = {
-                    "source": source_path,
-                    "location": fields.get("source location", "evidence record"),
-                    "summary": fields.get(
-                        "evidence summary", "The changed artifact was inspected."
-                    ),
-                    "assessment": assessment,
-                    "artifact_type": fields.get(
-                        "artifact type", "unclassified_changed_evidence"
-                    ),
-                }
-                dependencies[source_path] = [evidence_id]
-                dependencies[evidence_id] = [claim_id]
                 events.extend(tools.events)
-            else:
-                remaining_evidence = any(
-                    evidence_id not in removed_evidence
-                    and claim_id in self._descendants(state, evidence_id)
-                    for evidence_id in state.get("evidence", {})
+                status = run.state.status.value
+                read = list(
+                    dict.fromkeys(item["source_id"] for item in run.state.evidence)
                 )
-                status = "partially_supported" if remaining_evidence else "not_found"
-                source_path = next(
-                    (
-                        state["evidence"][evidence_id]["source"]
-                        for evidence_id in removed_evidence
-                        if claim_id in self._descendants(state, evidence_id)
-                    ),
-                    removed_paths[0] if removed_paths else "",
-                )
+                for source_path in read:
+                    item = tools.assessments[source_path]
+                    artifact_type = item.get("artifact_type", artifact_type)
+                    evidence_id = f"evidence:{claim_id}:{source_path}"
+                    evidence[evidence_id] = {
+                        "source": source_path,
+                        "location": item["location"],
+                        "summary": item.get(
+                            "summary", "The changed artifact was inspected."
+                        ),
+                        "assessment": item["assessment"],
+                        "artifact_type": artifact_type,
+                    }
+                    kept = [
+                        child
+                        for child in state.get("dependencies", {}).get(source_path, [])
+                        if child not in lost_evidence
+                    ]
+                    linked = dependencies.setdefault(source_path, kept)
+                    if evidence_id not in linked:
+                        linked.append(evidence_id)
+                    dependencies[evidence_id] = [claim_id]
+
+            if status == "not_found" and remaining:
+                if not lost:
+                    # Nothing that supported the claim changed.
+                    continue
+                status = "partially_supported"
+            elif (
+                status == "partially_supported"
+                and prior_claim.get("status") == "supported"
+                and remaining
+                and not lost
+            ):
+                status = "supported"
 
             updated_claim = deepcopy(prior_claim)
             updated_claim["status"] = status
@@ -348,12 +410,7 @@ class Project2JobCapabilities:
                     continue
                 before = state["outputs"][output_id]
                 after = self._recompute(
-                    before,
-                    updated_claim,
-                    source_path,
-                    evidence.get(
-                        f"evidence:{claim_id}:{source_path}", {}
-                    ).get("artifact_type", "unclassified_changed_evidence"),
+                    before, updated_claim, source_path, artifact_type
                 )
                 if after != before:
                     outputs[output_id] = after
@@ -397,9 +454,9 @@ class Project2JobCapabilities:
             "claims": claims,
             "outputs": outputs,
             "dependencies": dependencies,
-            "removed_evidence": sorted(removed_evidence),
+            "removed_evidence": sorted(lost_evidence),
             "removed_dependency_nodes": sorted(
-                set(removed_paths) | removed_evidence
+                set(removed_paths) | lost_evidence
             ),
             "affected_outputs": sorted(outputs),
             "observation_summary": summary,
@@ -482,6 +539,11 @@ class Project2JobCapabilities:
             "claim_id": claim_id,
             "changes": changes,
         }
+
+    @staticmethod
+    def _record_names_claim(path: str, claim_id: str) -> bool:
+        match = EVIDENCE_FILE.match(Path(path).name)
+        return bool(match and match.group(1) == claim_id)
 
     @staticmethod
     def _claims_for_paths(state: dict, paths: list[str]) -> set[str]:

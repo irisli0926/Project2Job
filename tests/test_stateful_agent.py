@@ -511,7 +511,7 @@ class StatefulAgentTests(unittest.TestCase):
             ).read_text(encoding="utf-8").splitlines()
             if line.strip()
         ]
-        self.assertEqual(len(cases), 17)
+        self.assertEqual(len(cases), 20)
         for case in cases:
             self.assertTrue(
                 {

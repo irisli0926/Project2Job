@@ -126,6 +126,11 @@ interfaces. It resolves saved context, observes Project/JD/correction changes,
 selects one allowed action, executes one capability, validates affected
 outputs, permits at most one repair, updates dependencies, and stops.
 
+The runtime records and propagates judgements; it does not make them. The host
+supplies the first analysis and one assessment for each changed source behind a
+saved claim, from files outside the Project. Without them the run stops as
+`analysis_required` or `assessment_required` and saves nothing.
+
 The deterministic policy owns permissions, allowed actions, budgets, claim
 safety, output validation, and stop conditions. A scripted planner supports
 tests; a host-mediated planner accepts one action selected from the current

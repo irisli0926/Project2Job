@@ -188,8 +188,8 @@ class SkillSuiteTests(unittest.TestCase):
             for line in path.read_text(encoding="utf-8").splitlines()
             if line.strip()
         ]
-        self.assertEqual(len(cases), 45)
-        self.assertEqual(len({case["id"] for case in cases}), 45)
+        self.assertEqual(len(cases), 49)
+        self.assertEqual(len({case["id"] for case in cases}), 49)
         no_event = next(case for case in cases if case["id"] == "A11_NO_EVENT")
         self.assertIn("select strongest", no_event["must"])
         self.assertIn("dead end", no_event["must_not"])

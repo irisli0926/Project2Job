@@ -22,6 +22,16 @@ ATTRIBUTION_SCOPES = {
     "collaborator_owned",
     "unresolved",
 }
+# A run that stops for one of these reasons did not finish its work. Its state is
+# not advanced or saved, so the same change is detected again next time.
+INCOMPLETE_STOP_REASONS = {
+    "analysis_required",
+    "assessment_required",
+    "correction_approval_required",
+    "permission_required",
+    "policy_stop",
+    "validation_failed",
+}
 
 
 @dataclass(frozen=True)
@@ -517,12 +527,7 @@ class StatefulEvidenceAgent:
             elif result.get("stop"):
                 stop_reason = result.get("stop_reason", "complete")
 
-        if stop_reason not in {
-            "validation_failed",
-            "permission_required",
-            "correction_approval_required",
-            "policy_stop",
-        }:
+        if stop_reason not in INCOMPLETE_STOP_REASONS:
             state.project_version = request.project_version
             state.jd_version = request.jd_version
             state.project_label = request.project_label or state.project_label

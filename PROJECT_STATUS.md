@@ -1,6 +1,6 @@
 # Project Status
 
-Updated: 2026-08-31
+Updated: 2026-12-22
 
 Highest completed Day: 5
 
@@ -71,6 +71,16 @@ Stateful Agent V0:
   Updated, and No Relevant Changes
 - observed execution-cost and replay-consistency comparison between a stateful
   update and fresh host replay
+
+Evidence integrity (D-033):
+
+- a quoted-support gate that rejects an exported claim whose citation has no
+  verbatim quote or whose numbers the quote does not contain
+- host-only evidence assessments, verified against the changed source; a Project
+  file can no longer raise its own claim
+- explicit `analysis_required` and `assessment_required` stops that save nothing
+- change detection over every Project file type, and inventory that works under
+  any parent folder name
 
 Host-native Skill Alpha:
 
@@ -161,7 +171,7 @@ deterministic cost model, not measurements.
 - documentation consistency checks in `tests/test_document_consistency.py`
 - sample project inventory is deterministic
 - seven Skill packages pass structural validation and install validation
-- forty-five Skill behavior cases cover routing, Brief UX, shared context, Gates,
+- forty-nine Skill behavior case definitions cover routing, Brief UX, shared context, Gates,
   Answer Lab, research,
   N/A, source caps, ownership, conflict, injection, no-event recovery, and One
   Next Build, plus career-asset packaging and visibly labeled mock practice
@@ -213,7 +223,10 @@ deterministic cost model, not measurements.
   dogfood, grader symmetry between the two systems, stable bad-case IDs,
   taxonomy backing, null human results, evidence-cited product decisions, and
   the absence of machine-specific paths in a committed public record
-- the full suite is 312 tests
+- seventeen claim-support tests, six project-scan tests, and eleven added
+  integrated Agent tests cover the five failures reproduced by the 2026-12-22
+  audit
+- the full suite is 346 tests
 
 See `docs/build_journal/DAY_1.md` for Agent-loop traceability,
 `docs/build_journal/DAY_2.md` for intake traceability,
@@ -235,6 +248,10 @@ See `docs/build_journal/DAY_1.md` for Agent-loop traceability,
 
 ## Not yet proven
 
+- that an exported claim means what its quote says; the gate checks quotes and
+  numbers, and semantic support still needs a reader
+- behavior of the Skill eval cases against a live model; tests check the case
+  definitions, not model output
 - user value or adoption
 - product quality
 - Skill runtime outside fresh Codex dogfood, including cross-host behavior;

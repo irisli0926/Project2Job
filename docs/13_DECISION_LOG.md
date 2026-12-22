@@ -689,3 +689,46 @@ architecture argument and stays UNPROVEN as a product claim.
 Dogfooding the gate against the Skill's own shipped Brief rejected all seven of
 its heading-anchor citations, which are verifiable. That bad case changed the
 rule rather than the Brief: heading anchors resolve, ordinal anchors do not.
+
+## D-033: Judge evidence outside the Project and require quoted support
+
+Date: 2026-12-22
+
+Decision:
+
+- Extend D-032. A resolving citation is necessary and not sufficient: every
+  citation on a copyable claim carries a verbatim quote from its span, and every
+  number in the claim appears in a quote. `claim_support.py` enforces this for
+  one asset or a full pack, and `validate_output.py` reports `export_ready`.
+- `quote` is optional in the Application Pack schema, so the recorded Day 5
+  outputs stay schema-valid. They are not export-ready under this gate, and they
+  are not regenerated.
+- Validation without `--source` still checks shape, and is never export-ready.
+- A Project file can no longer assess its own evidence. Assessments come from the
+  host in a file outside the Project, and the runtime verifies the source, quote,
+  line, and numbers. The same location rule covers seeds and corrections.
+- An edited source behind a saved claim stops the run as `assessment_required`.
+  Previously an edit without a self-written record reset the claim to not found.
+- A first run, or a changed JD, without host analysis stops as
+  `analysis_required`. Neither state is saved or reported as complete.
+- Change detection tracks every Project file except desktop metadata, generated
+  caches, `.env` files, and key files. Skipped directory names apply only inside
+  the Project.
+
+Reason:
+
+An audit reproduced five failures. A highlight rewritten to "50,000 weekly active
+users" kept its valid citation and passed validation. A Project file containing
+`Assessment: direct` raised its own claim to supported. A run with no analysis
+returned `complete` with zero outputs. An edited notebook was reported as
+unchanged. A Project stored under a folder named `build` was inventoried as
+empty, with no error.
+
+Consequences:
+
+- Existing registries see previously untracked files as added once, so saved
+  Project profile sections are rechecked once.
+- Semantic support is still a human or host judgement. A false claim without a
+  number, next to a real but unrelated quote, passes the gate.
+- Host seeds are trusted as host analysis and are not quote-checked at entry.
+- No claim about user value or advantage over the strong prompt changes.

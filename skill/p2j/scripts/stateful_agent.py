@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 import context_registry
+from claim_support import MIN_QUOTE_CHARS, locate_quote, normalized, unsupported_numbers
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 if (REPOSITORY_ROOT / "PROJECT_MANIFEST.json").is_file():
@@ -21,23 +22,136 @@ if (REPOSITORY_ROOT / "PROJECT_MANIFEST.json").is_file():
 
 try:
     from src.career_desk.capabilities import (
+        ASSESSMENT_ORDER,
+        EVIDENCE_FILE,
         Project2JobCapabilities,
         execution_handoff,
     )
     from src.career_desk.orchestrator import (
+        INCOMPLETE_STOP_REASONS,
         EvidenceAgentState,
         HostMediatedPlanner,
         RunRequest,
         StatefulEvidenceAgent,
     )
 except ModuleNotFoundError:
-    from career_desk.capabilities import Project2JobCapabilities, execution_handoff
+    from career_desk.capabilities import (
+        ASSESSMENT_ORDER,
+        EVIDENCE_FILE,
+        Project2JobCapabilities,
+        execution_handoff,
+    )
     from career_desk.orchestrator import (
+        INCOMPLETE_STOP_REASONS,
         EvidenceAgentState,
         HostMediatedPlanner,
         RunRequest,
         StatefulEvidenceAgent,
     )
+
+
+NEXT_INPUT = {
+    "analysis_required": (
+        "Analyze the Project and JD with the host Skill, then rerun with that "
+        "analysis as --seed <file outside the Project>."
+    ),
+    "assessment_required": (
+        "Reread each listed source, then rerun with one judgement per claim as "
+        "--assessments <file outside the Project>."
+    ),
+}
+
+
+def load_host_file(path: Path, project_root: Path) -> dict:
+    """Read a host judgement, refusing one that the Project itself supplies."""
+    resolved = path.expanduser().resolve()
+    if project_root in resolved.parents:
+        raise ValueError(
+            f"{path} must be outside the Project: a Project file is untrusted "
+            "and cannot supply its own analysis, correction, or assessment."
+        )
+    value = json.loads(resolved.read_text(encoding="utf-8"))
+    if not isinstance(value, dict):
+        raise ValueError(f"{path} must contain a JSON object.")
+    return value
+
+
+def verified_assessments(
+    items: object,
+    project_root: Path,
+    previous: EvidenceAgentState | None,
+    artifacts: dict[str, str],
+) -> list[dict]:
+    """Accept a host judgement only when the cited text is really there.
+
+    The host judges meaning. This check covers what a host can get wrong
+    without noticing: the source, the quoted text, its line, and any number.
+    """
+    if not isinstance(items, list):
+        raise ValueError("assessments must be a list.")
+    if previous is None:
+        raise ValueError("assessments apply to an update of a saved analysis.")
+    verified = []
+    for item in items:
+        if not isinstance(item, dict):
+            raise ValueError("each assessment must be an object.")
+        claim_id, source = item.get("claim_id"), item.get("source")
+        label = f"assessment of {claim_id} from {source}"
+        if claim_id not in previous.claims:
+            raise ValueError(f"{label} names an unknown claim.")
+        if source not in artifacts or (
+            previous.artifacts.get(source) == artifacts[source]
+        ):
+            raise ValueError(f"{label} names a source that did not change.")
+        assessment = item.get("assessment")
+        if assessment not in ASSESSMENT_ORDER:
+            raise ValueError(f"{label} has an unsupported assessment: {assessment}.")
+        checked = {
+            key: item[key]
+            for key in ("claim_id", "source", "assessment", "summary", "artifact_type")
+            if key in item
+        }
+        if assessment == "irrelevant":
+            verified.append(checked)
+            continue
+
+        if EVIDENCE_FILE.match(Path(source).name):
+            raise ValueError(
+                f"{label} relies on a self-written evidence record; cite the "
+                "original artifact it describes."
+            )
+        quote = item.get("quote")
+        if not isinstance(quote, str) or not quote.strip():
+            raise ValueError(f"{label} needs a verbatim quote.")
+        text = (project_root / source).read_text(encoding="utf-8", errors="replace")
+        span = locate_quote(text, quote)
+        if span is None:
+            raise ValueError(f"{label} failed: the source does not contain the quote.")
+        cited = "\n".join(text.splitlines()[span[0] - 1 : span[1]])
+        if len(normalized(quote)) < MIN_QUOTE_CHARS and (
+            normalized(quote) != normalized(cited)
+        ):
+            raise ValueError(f"{label} has a quote too short to judge.")
+        statement = previous.claims[claim_id].get("statement", "")
+        if assessment == "partial":
+            statement = item.get("narrowed_claim")
+            if not isinstance(statement, str) or not statement.strip():
+                raise ValueError(f"{label} needs a narrowed_claim.")
+            checked["narrowed_claim"] = statement
+        if assessment != "contradictory":
+            missing = unsupported_numbers(statement, quote)
+            if missing:
+                raise ValueError(
+                    f"{label} failed: the quote does not contain "
+                    + ", ".join(missing)
+                    + "."
+                )
+        first, last = span
+        checked["location"] = (
+            f"{source}:{first}" if first == last else f"{source}:{first}-{last}"
+        )
+        verified.append(checked)
+    return verified
 
 
 def output_final_value(output: dict) -> object:
@@ -140,19 +254,25 @@ def run(args: argparse.Namespace) -> dict:
         if resolved["previous_agent_state"]
         else None
     )
-    seed = (
-        json.loads(args.seed.read_text(encoding="utf-8"))
-        if args.seed
-        else {}
-    )
-    correction = (
-        json.loads(args.correction.read_text(encoding="utf-8"))
-        if args.correction
-        else None
-    )
+    if previous and not previous.claims and not previous.outputs:
+        # Earlier versions saved a run that had analyzed nothing.
+        previous = None
+    root = identity["root"]
+    seed = load_host_file(args.seed, root) if args.seed else {}
+    correction = load_host_file(args.correction, root) if args.correction else None
     artifacts = {
         item["path"]: item["fingerprint"] for item in project["artifacts"]
     }
+    assessments = (
+        verified_assessments(
+            load_host_file(args.assessments, root).get("assessments"),
+            root,
+            previous,
+            artifacts,
+        )
+        if args.assessments
+        else []
+    )
     project_label = (
         seed.get("report", {}).get("project_name")
         or (previous.project_label if previous else "")
@@ -208,7 +328,7 @@ def run(args: argparse.Namespace) -> dict:
 
     result = StatefulEvidenceAgent(
         HostMediatedPlanner(decide),
-        Project2JobCapabilities(args.project, seed),
+        Project2JobCapabilities(args.project, seed, assessments),
     ).run(
         RunRequest(
             project_version=f"project-v{resolved['project_version']}",
@@ -239,10 +359,10 @@ def run(args: argparse.Namespace) -> dict:
     )
     payload = {
         "project": {
-            "name": result["state"].project_label
+            "name": result["state"].project_label or project_label
         },
         "jd": {
-            "label": result["state"].jd_label
+            "label": result["state"].jd_label or jd_label
         },
         "result": {
             "stop_reason": trace["stop_reason"],
@@ -255,6 +375,16 @@ def run(args: argparse.Namespace) -> dict:
         "metrics": metrics,
         "host_mediated_decisions": host_decisions,
     }
+    if trace["stop_reason"] in NEXT_INPUT:
+        payload["result"]["next_input"] = NEXT_INPUT[trace["stop_reason"]]
+    if trace["stop_reason"] == "assessment_required":
+        payload["result"]["pending_assessments"] = [
+            claim
+            for step in trace["steps"]
+            for event in step["events"]
+            if event["kind"] == "assessment_required"
+            for claim in event["claims"]
+        ]
     if args.upgrade_build:
         build = json.loads(args.upgrade_build.read_text(encoding="utf-8"))
         payload["upgrade_handoff"] = execution_handoff(
@@ -263,13 +393,7 @@ def run(args: argparse.Namespace) -> dict:
         )
     if (
         not args.do_not_save
-        and trace["stop_reason"]
-        not in {
-            "validation_failed",
-            "permission_required",
-            "correction_approval_required",
-            "policy_stop",
-        }
+        and trace["stop_reason"] not in INCOMPLETE_STOP_REASONS
     ):
         analysis = {
             "agent_state": payload["state"],
@@ -314,6 +438,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--jd-file", type=Path, required=True)
     parser.add_argument("--jd-key")
     parser.add_argument("--seed", type=Path)
+    parser.add_argument(
+        "--assessments",
+        type=Path,
+        help="Host judgements about changed sources, stored outside the Project.",
+    )
     parser.add_argument("--upgrade-build", type=Path)
     parser.add_argument("--expected-output", action="append", default=[])
     parser.add_argument("--correction", type=Path)

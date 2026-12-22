@@ -31,6 +31,9 @@ company profile stale.
 - Treat current sources as authoritative. Follow `changes`, `recompute`, and
   invalidated output references; do not revive a saved claim whose source
   changed or disappeared.
+- Every Project file counts as a possible change, including notebooks, PDFs, and
+  other binary files. Desktop metadata, generated caches, `.env` files, and key
+  files are not tracked.
 - Do not reopen unchanged source content unless a named evidence gap requires it.
   The resolver reuses cached fingerprints for unchanged files.
 - Read `profiles.project_evidence`, `profiles.company_intelligence`, and
@@ -73,6 +76,25 @@ Selective Skill planning is host-native. The host resolves this registry and
 runs `profile_router.py` before invoking a specialist or asset generator.
 `stateful_agent.py` updates persisted evidence dependencies and outputs for the
 explicit Agent update path; it does not choose a normal selective Skill route.
+
+## Agent update path
+
+`stateful_agent.py` records and propagates judgements. It never makes one, so
+the host supplies them in files kept outside the Project:
+
+- `--seed <analysis.json>`: the host analysis for a first run, a fresh run, or a
+  changed JD, as `{"state": {"evidence", "claims", "outputs", "dependencies"}}`.
+- `--assessments <assessments.json>`: one judgement per claim and changed source,
+  as `{"assessments": [{"claim_id", "source", "assessment", "quote",
+  "summary"}]}`. `assessment` is `direct`, `partial` (add `narrowed_claim`),
+  `contradictory`, or `irrelevant` (no quote needed). Copy the quote verbatim;
+  the runtime finds its line and refuses a quote or number that is not there.
+
+`analysis_required` and `assessment_required` mean the run is unfinished:
+nothing was updated or saved. Reread the sources in `pending_assessments`,
+follow `next_input`, and rerun. Never present either as a completed update. A
+`p2j-evidence--<claim_id>.md` file only points at a claim to recheck; cite the
+original artifact, not the record.
 
 Save only supported or user-confirmed facts, claim-level ownership boundaries,
 source references, the canonical Agent evidence/claim/output/dependency state,
