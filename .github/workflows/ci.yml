@@ -7,15 +7,18 @@ on:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
           # The oldest supported version, with nothing installed, like a user.
-          - python-version: "3.9"
+          # Newer runner images no longer provide Python 3.9.
+          - os: ubuntu-24.04
+            python-version: "3.9"
             packages: ""
-          - python-version: "3.12"
+          - os: ubuntu-latest
+            python-version: "3.12"
             packages: "'jsonschema>=4' 'PyYAML>=6'"
     steps:
       - uses: actions/checkout@v4
