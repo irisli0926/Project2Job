@@ -37,6 +37,16 @@ SECRET_KEYS = {
     "session",
     "token",
 }
+UNTRACKED_NAMES = {
+    ".ds_store",
+    "id_dsa",
+    "id_ecdsa",
+    "id_ed25519",
+    "id_rsa",
+    "thumbs.db",
+}
+SECRET_FILE_SUFFIXES = (".key", ".p12", ".pem", ".pfx")
+ENV_TEMPLATE_SUFFIXES = (".example", ".sample", ".template")
 SAFE_TELEMETRY_KEYS = {
     "cached_input_tokens",
     "input_tokens",
@@ -236,6 +246,21 @@ def project_identity(project: Path) -> dict:
     }
 
 
+def is_trackable(relative_path: str) -> bool:
+    """Track every project file except desktop metadata and likely secrets.
+
+    "Unchanged" lets a run reuse saved conclusions, so a file type the scan does
+    not recognize must still count as a change. Secret files are left out
+    because the registry stores a path and a hash for everything it tracks.
+    """
+    name = Path(relative_path).name.lower()
+    if name in UNTRACKED_NAMES or name.endswith(SECRET_FILE_SUFFIXES):
+        return False
+    if name == ".env" or name.startswith(".env."):
+        return name.endswith(ENV_TEMPLATE_SUFFIXES)
+    return True
+
+
 def project_snapshot(identity: dict, prior_record: dict | None = None) -> dict:
     latest = prior_record["versions"][-1] if prior_record else {}
     cached_files = {
@@ -254,9 +279,7 @@ def project_snapshot(identity: dict, prior_record: dict | None = None) -> dict:
             "evidence_surfaces": item["evidence_surfaces"],
         }
         for item in full_inventory["files"]
-        if item["is_text_candidate"]
-        or item["evidence_surfaces"]
-        or item["path"] in cached_files
+        if is_trackable(item["path"])
     ]
     return {
         "project_id": identity["project_id"],

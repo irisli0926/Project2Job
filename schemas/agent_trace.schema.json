@@ -83,6 +83,8 @@
       "enum": [
         "complete",
         "no_relevant_changes",
+        "analysis_required",
+        "assessment_required",
         "correction_approval_required",
         "permission_required",
         "budget_exhausted",

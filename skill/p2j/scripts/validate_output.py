@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from claim_support import check_claims  # noqa: E402
 from source_resolution import (  # noqa: E402
     parse_source_arguments,
     resolve_refs,
@@ -73,16 +74,19 @@ def main() -> None:
         metavar="[SOURCE_ID=]PATH",
         help=(
             "A permitted source file. Repeat once per source to also resolve "
-            "every citation against real text before export."
+            "every citation and check that each exported claim is quoted. "
+            "Without it the check covers shape only and is never export-ready."
         ),
     )
     args = parser.parse_args()
     try:
         instance = json.loads(args.output.read_text(encoding="utf-8"))
         errors = validate(instance, args.schema)
-        resolution = (
-            summarize(resolve_refs(instance, parse_source_arguments(args.source)))
-            if args.source
+        sources = parse_source_arguments(args.source)
+        resolution = summarize(resolve_refs(instance, sources)) if sources else None
+        support = (
+            check_claims(instance, sources)
+            if sources and args.schema == "application_pack"
             else None
         )
     except (OSError, ValueError, json.JSONDecodeError, RuntimeError) as exc:
@@ -94,8 +98,17 @@ def main() -> None:
         # Schema validity and citation resolution are separate gates: an output
         # can be perfectly shaped and still cite a blank line.
         report["source_resolution"] = resolution
+    failed = bool(errors) or (
+        resolution is not None and not resolution["all_resolve"]
+    )
+    if args.schema == "application_pack":
+        if support is not None:
+            # And a citation can resolve while its text says something else.
+            report["claim_support"] = support
+            failed = failed or not support["all_supported"]
+        report["export_ready"] = support is not None and not failed
     print(json.dumps(report, indent=2, ensure_ascii=False))
-    if errors or (resolution is not None and not resolution["all_resolve"]):
+    if failed:
         raise SystemExit(1)
 
 

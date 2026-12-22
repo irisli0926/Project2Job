@@ -79,6 +79,11 @@ The saved unresolved ownership boundary was reused and was not asked again.
 
 ## C. Controlled Project update
 
+> Superseded on 2026-12-22 by D-033. The runs in sections C and D let a
+> `p2j-evidence--*.md` file inside the Project declare its own assessment. That
+> path is removed: the record is kept as a description of what ran, and these
+> steps no longer reproduce with the current runtime.
+
 The temporary copy received `p2j-evidence--c_eval.md`, explicitly labeled as a
 controlled summary of the existing committed QA report and reflection. It is
 not original candidate evidence, a new capability, or an executed result. A

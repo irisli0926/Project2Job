@@ -62,7 +62,10 @@ installation. Build the portable archive with `make skill-package`.
 Canonical JSON outputs can be checked with
 `python3 ~/.codex/skills/p2j/scripts/validate_output.py --schema
 application_pack <output.json>`; full instance validation uses the repository's
-optional `jsonschema>=4` dev dependency.
+optional `jsonschema>=4` dev dependency. Add `--source <file>` for every cited
+file to check exports: each claim then needs a verbatim quote, and its numbers
+must appear in that quote. This does not judge meaning, so read each claim
+against its quote. `claim_support.py` checks a single asset without `jsonschema`.
 
 In Codex, invoke `$p2j` or a specialist such as `$p2j-brief`; `/p2j` is a
 conversational alias, not a custom Codex slash-command runtime. In Claude Code,
@@ -126,6 +129,8 @@ supported and merged with what research finds.
   records one targeted-selection ownership-boundary miss, and defers retrieval
   or RAG. External exports require direct source support and resolved
   attribution. This is synthetic repository evidence, not user validation.
+- Evidence judgements come from the host, never from the inspected project. The
+  Agent reports a run without that analysis as unfinished and saves nothing.
 - The host-native Skill Alpha implements the JD/project routing and
   interview-prep workflows through host tools.
 

@@ -148,6 +148,11 @@
         "location": {
           "type": "string",
           "description": "Absolute 1-based line reference counting blank lines ('path:line', 'path:start-end', 'line N', 'lines N-M') or a heading anchor ('path#Heading'). The cited span must exist and carry text; an ordinal prose anchor such as 'sentence 1' does not resolve. Resolution is a separate gate from schema validity; see skill/p2j/scripts/source_resolution.py."
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Verbatim text from the cited span that backs the claim. Optional for shape so earlier recorded packs still validate, required for export: every citation on a copyable claim needs one and every number in the claim must appear in it. See skill/p2j/scripts/claim_support.py."
         }
       }
     },

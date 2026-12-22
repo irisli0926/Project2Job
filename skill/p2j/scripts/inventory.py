@@ -22,6 +22,10 @@ TEXT_EXTENSIONS = {
 }
 SKIP_DIRS = {
     ".git",
+    ".ipynb_checkpoints",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
     ".venv",
     "__pycache__",
     "build",
@@ -102,9 +106,12 @@ def inventory(
     duplicates: dict[str, list[str]] = {}
     cached_files = cached_files or {}
     for path in sorted(resolved.rglob("*")):
-        if not path.is_file() or any(part in SKIP_DIRS for part in path.parts):
+        # Only directories inside the project count. A project kept under a
+        # folder named `build` is still a project.
+        inside = path.relative_to(resolved)
+        if not path.is_file() or any(part in SKIP_DIRS for part in inside.parts):
             continue
-        relative = str(path.relative_to(resolved))
+        relative = str(inside)
         stat = path.stat()
         cached = cached_files.get(relative, {})
         if (

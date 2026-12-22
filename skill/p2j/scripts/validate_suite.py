@@ -114,6 +114,7 @@ def validate(root: Path, require_canonical: bool = False) -> list[str]:
         if not (reference_root / name).is_file():
             errors.append(f"p2j: missing shared reference {name}")
     for name in (
+        "claim_support.py",
         "context_registry.py",
         "inventory.py",
         "install_suite.py",
